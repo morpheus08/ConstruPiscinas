@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CocinasLocal · Fase 1 (Expedientes y Cálculos)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .tnum { font-variant-numeric: tabular-nums; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+
+  <!-- Barra superior -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center">
+          CL
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">CocinasLocal <span class="text-xs font-medium text-amber-400">Fase 1 · Local-First</span></h1>
+          <p id="db-status" class="text-xs text-slate-400">Iniciando almacenamiento local...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-export-json" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          Exportar JSON
+        </button>
+        <label class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
+          Importar JSON
+          <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="btn-new-expediente" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          + Nueva cocina
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor de Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm no-print"></div>
+
+  <!-- Contenido principal -->
+  <main class="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Columna izquierda: Listado de expedientes -->
+    <aside class="lg:col-span-4 space-y-4 no-print">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Expedientes de cocina</h2>
+          <span id="contador-expedientes" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 tnum">0</span>
+        </div>
+
+        <input id="buscar-expediente" type="search" placeholder="Buscar por propietaria, dirección o ref..."
+               class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+
+        <select id="filtro-fase" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <option value="todas">Todas las fases</option>
+          <option value="medicion_diseno">Medición y diseño</option>
+          <option value="pedido_fabrica">Pedido a fábrica</option>
+          <option value="montaje_remates">Montaje y remates</option>
+          <option value="terminada">Terminada / Cobrada</option>
+        </select>
+      </div>
+
+      <div id="lista-expedientes" class="space-y-2.5 max-h-[70vh] overflow-y-auto pr-1"></div>
+    </aside>
+
+    <!-- Columna derecha: Editor del expediente activo -->
+    <section class="lg:col-span-8">
+      <div id="editor-vacio" class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+        <p class="text-slate-600 font-medium">No hay ningún expediente seleccionado.</p>
+        <p class="text-sm text-slate-400">Crea una cocina nueva o selecciona una de la lista para gestionar partidas, montaje a partida alzada y numeración.</p>
+        <button id="btn-empty-new" type="button" class="mt-2 px-4 py-2 text-sm font-bold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          + Crear primer expediente
+        </button>
+      </div>
+
+      <form id="form-expediente" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Cabecera del expediente -->
+        <div class="p-5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span id="exp-codigo-badge" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-slate-900 text-amber-400 tnum">EXP-000</span>
+            <h2 id="exp-titulo-header" class="text-lg font-bold text-slate-900 mt-1">Expediente de cocina</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btn-delete-expediente" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition">
+              Eliminar
+            </button>
+            <button type="submit" class="px-4 py-2 text-sm font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition">
+              Guardar expediente
+            </button>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-6">
+          <!-- 1. Datos de propietaria y obra -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Datos de propietaria y obra</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Propietaria / Cliente *</label>
+                <input id="campo-propietaria" type="text" required placeholder="Ej. Laura Martín"
+                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono</label>
+                <input id="campo-telefono" type="tel" placeholder="Ej. 600 123 456"
+                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none tnum" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dirección de la obra</label>
+                <input id="campo-direccion" type="text" placeholder="Calle, portal, piso, localidad"
+                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Fase operativa</label>
+                <select id="campo-fase" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                  <option value="medicion_diseno">Medición y diseño</option>
+                  <option value="pedido_fabrica">Pedido a fábrica</option>
+                  <option value="montaje_remates">Montaje y remates</option>
+                  <option value="terminada">Terminada / Cobrada</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Notas clave de obra / diseño</label>
+                <input id="campo-notas" type="text" placeholder="Ej. Encimera porcelánica, toma agua a 110 cm"
+                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Partidas detalladas de mobiliario y componentes -->
+          <div class="space-y-3 border-t border-slate-200 pt-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Partidas detalladas (cascos, frentes, herrajes, encimera)</h3>
+              <button id="btn-add-partida" type="button" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition no-print">
+                + Añadir partida
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <th class="py-2 pr-2">Concepto / Referencia</th>
+                    <th class="py-2 px-2 w-20">Cant.</th>
+                    <th class="py-2 px-2 w-28">Precio (€)</th>
+                    <th class="py-2 px-2 w-28 text-right">Subtotal</th>
+                    <th class="py-2 pl-2 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-partidas" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 3. Montaje a partida alzada e impuestos -->
+          <div class="space-y-3 border-t border-slate-200 pt-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">3. Montaje (partida alzada) e impuestos</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Montaje y ajustes — Partida alzada (€)</label>
+                <input id="campo-montaje-alzada" type="number" step="0.01" min="0" value="0.00"
+                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none tnum" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">IVA aplicable (%)</label>
+                <select id="campo-iva" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none tnum">
+                  <option value="21">21% (General)</option>
+                  <option value="10">10% (Reforma vivienda / reducido)</option>
+                  <option value="4">4% (Superreducido)</option>
+                  <option value="0">0% (Exento / No sujeto)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Retención IRPF (%)</label>
+                <select id="campo-irpf" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none tnum">
+                  <option value="0">0% (Sin retención)</option>
+                  <option value="1">1% (Estimación objetiva / módulos)</option>
+                  <option value="7">7% (Inicio actividad / reducida)</option>
+                  <option value="15">15% (Profesional general)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Numeración correlativa independiente y resumen económico -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-200 pt-5">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5 no-print">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Documentos y numeración correlativa</h4>
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600">Presupuesto:</span>
+                <span id="doc-num-presupuesto" class="font-bold tnum text-slate-900">Sin asignar</span>
+                <button id="btn-asignar-presupuesto" type="button" class="px-2.5 py-1 text-xs font-semibold rounded bg-white border border-slate-300 hover:bg-slate-100">
+                  Asignar nº
+                </button>
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600">Albarán montaje:</span>
+                <span id="doc-num-albaran" class="font-bold tnum text-slate-900">Sin asignar</span>
+                <button id="btn-asignar-albaran" type="button" class="px-2.5 py-1 text-xs font-semibold rounded bg-white border border-slate-300 hover:bg-slate-100">
+                  Asignar nº
+                </button>
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-slate-600">Factura:</span>
+                <span id="doc-num-factura" class="font-bold tnum text-slate-900">Sin asignar</span>
+                <button id="btn-asignar-factura" type="button" class="px-2.5 py-1 text-xs font-semibold rounded bg-white border border-slate-300 hover:bg-slate-100">
+                  Asignar nº
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-xl p-4 space-y-2 tnum">
+              <div class="flex justify-between text-xs text-slate-300">
+                <span>Partidas detalladas:</span>
+                <span id="resumen-partidas">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-xs text-slate-300">
+                <span>Montaje (partida alzada):</span>
+                <span id="resumen-montaje">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-sm font-semibold border-t border-slate-700 pt-2">
+                <span>Base imponible:</span>
+                <span id="resumen-base">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-xs text-emerald-400">
+                <span>Cuota IVA:</span>
+                <span id="resumen-iva">0,00 €</span>
+              </div>
+              <div id="fila-irpf" class="flex justify-between text-xs text-amber-300 hidden">
+                <span>Retención IRPF:</span>
+                <span id="resumen-irpf">-0,00 €</span>
+              </div>
+              <div class="flex justify-between text-lg font-black border-t border-slate-700 pt-2 text-amber-400">
+                <span>TOTAL:</span>
+                <span id="resumen-total">0,00 €</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Modal propio (sin alert/confirm nativos) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 no-print">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <h3 id="modal-title" class="text-base font-bold text-slate-900">Confirmar acción</h3>
+      <p id="modal-message" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+          Cancelar
+        </button>
+        <button id="modal-confirm" type="button" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950">
+          Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // =========================================================================
+    // 1. MONEY: Aritmética exacta en céntimos enteros
+    // =========================================================================
+    const Money = {
+      toCents(value) {
+        if (typeof value === 'number' && Number.isInteger(value)) return value;
+        const normalized = String(value ?? '0')
+          .trim()
+          .replace(/\s+/g, '')
+          .replace(',', '.');
+        const num = Number(normalized);
+        if (!Number.isFinite(num)) return 0;
+        return Math.round(num * 100);
+      },
+      fromCents(cents) {
+        const safeCents = Number.isFinite(cents) ? Math.round(cents) : 0;
+        return (safeCents / 100).toFixed(2);
+      },
+      formatEUR(cents, signedPrefix = '') {
+        const safeCents = Number.isFinite(cents) ? Math.round(cents) : 0;
+        const absVal = Math.abs(safeCents) / 100;
+        const formatted = absVal.toLocaleString('es-ES', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        const sign = safeCents < 0 ? '-' : signedPrefix;
+        return `${sign}${formatted} €`;
+      },
+      calcTotals(expediente) {
+        const partidasCents = (expediente.partidas || []).reduce((acc, p) => {
+          const qty = Number(p.cantidad);
+          const safeQty = Number.isFinite(qty) && qty >= 0 ? qty : 0;
+          const unitCents = Money.toCents(p.precioUnitarioEuros ?? p.precioCents ?? 0);
+          return acc + Math.round(safeQty * unitCents);
+        }, 0);
+
+        const montajeCents = Money.toCents(expediente.montajeAlzadaEuros ?? expediente.montajeAlzadaCents ?? 0);
+        const baseCents = partidasCents + montajeCents;
+
+        const ivaPct = Number(expediente.ivaPct ?? 21);
+        const irpfPct = Number(expediente.irpfPct ?? 0);
+
+        const ivaCents = Math.round((baseCents * (Number.isFinite(ivaPct) ? ivaPct : 0)) / 100);
+        const irpfCents = Math.round((baseCents * (Number.isFinite(irpfPct) ? irpfPct : 0)) / 100);
+        const totalCents = baseCents + ivaCents - irpfCents;
+
+        return { partidasCents, montajeCents, baseCents, ivaCents, irpfCents, totalCents };
+      }
+    };
+
+    // =========================================================================
+    // 2. UI DIALOGS & TOASTS (Cero alert / confirm nativos)
+    // =========================================================================
+    const UI = {
+      toast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 text-white border-slate-700',
+          success: 'bg-emerald-800 text-white border-emerald-700',
+          error: 'bg-red-800 text-white border-red-700'
+        };
+        el.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'transition-opacity');
+          setTimeout(() => el.remove(), 250);
+        }, 3200);
+      },
+
+      confirm({ title = 'Confirmar', message = '¿Deseas continuar?', confirmText = 'Confirmar', cancelText = 'Cancelar' }) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('custom-modal');
+          const titleEl = document.getElementById('modal-title');
+          const msgEl = document.getElementById('modal-message');
+          const btnCancel = document.getElementById('modal-cancel');
+          const btnConfirm = document.getElementById('modal-confirm');
+
+          titleEl.textContent = title;
+          msgEl.textContent = message;
+          btnConfirm.textContent = confirmText;
+          btnCancel.textContent = cancelText;
+
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            btnCancel.removeEventListener('click', onCancel);
+            btnConfirm.removeEventListener('click', onConfirm);
+            resolve(result);
+          };
+
+          const onCancel = () => cleanup(false);
+          const onConfirm = () => cleanup(true);
+
+          btnCancel.addEventListener('click', onCancel);
+          btnConfirm.addEventListener('click', onConfirm);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 3. DB: Persistencia transaccional en IndexedDB con confirmación real
+    // =========================================================================
+    const DB_NAME = 'CocinasLocalDB';
+    const DB_VERSION = 1;
+    const STORE_EXPEDIENTES = 'expedientes';
+    const STORE_META = 'meta';
+
+    const DB = {
+      instance: null,
+
+      open() {
+        return new Promise((resolve, reject) => {
+          if (DB.instance) return resolve(DB.instance);
+          if (!('indexedDB' in window)) {
+            return reject(new Error('IndexedDB no disponible en este navegador.'));
+          }
+
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+          req.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_EXPEDIENTES)) {
+              const store = db.createObjectStore(STORE_EXPEDIENTES, { keyPath: 'id' });
+              store.createIndex('fase', 'fase', { unique: false });
+              store.createIndex('updatedAt', 'updatedAt', { unique: false });
+            }
+            if (!db.objectStoreNames.contains(STORE_META)) {
+              db.createObjectStore(STORE_META, { keyPath: 'key' });
+            }
+          };
+
+          req.onsuccess = () => {
+            DB.instance = req.result;
+            resolve(DB.instance);
+          };
+
+          req.onerror = () => {
+            reject(req.error || new Error('Error al abrir IndexedDB.'));
+          };
+        });
+      },
+
+      async getAllExpedientes() {
+        const db = await DB.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_EXPEDIENTES, 'readonly');
+          const store = tx.objectStore(STORE_EXPEDIENTES);
+          const req = store.getAll();
+          let items = [];
+
+          req.onsuccess = () => { items = req.result || []; };
+          req.onerror = () => reject(req.error || new Error('Error leyendo expedientes.'));
+          tx.oncomplete = () => resolve(items);
+          tx.onerror = () => reject(tx.error || new Error('Fallo de transacción al leer expedientes.'));
+        });
+      },
+
+      async saveExpediente(expediente) {
+        const db = await DB.open();
+        const record = {
+          ...expediente,
+          updatedAt: new Date().toISOString()
+        };
+
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_EXPEDIENTES, 'readwrite');
+          const store = tx.objectStore(STORE_EXPEDIENTES);
+          store.put(record);
+
+          tx.oncomplete = () => resolve(record);
+          tx.onerror = () => reject(tx.error || new Error('No se pudo completar el guardado en IndexedDB.'));
+          tx.onabort = () => reject(tx.error || new Error('La transacción de guardado fue abortada.'));
+        });
+      },
+
+      async deleteExpediente(id) {
+        const db = await DB.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_EXPEDIENTES, 'readwrite');
+          const store = tx.objectStore(STORE_EXPEDIENTES);
+          store.delete(id);
+
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('Error al eliminar el expediente.'));
+        });
+      },
+
+      async getCounters() {
+        const db = await DB.open();
+        const defaultCounters = { presupuesto: 0, albaran: 0, factura: 0, expediente: 0 };
+
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_META, 'readonly');
+          const store = tx.objectStore(STORE_META);
+          const req = store.get('counters');
+          let value = null;
+
+          req.onsuccess = () => { value = req.result ? req.result.value : null; };
+          req.onerror = () => reject(req.error || new Error('Error leyendo contadores.'));
+          tx.oncomplete = () => resolve({ ...defaultCounters, ...(value || {}) });
+          tx.onerror = () => reject(tx.error || new Error('Fallo de transacción leyendo contadores.'));
+        });
+      },
+
+      async saveCounters(counters) {
+        const db = await DB.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_META, 'readwrite');
+          const store = tx.objectStore(STORE_META);
+          store.put({ key: 'counters', value: counters, updatedAt: new Date().toISOString() });
+
+          tx.oncomplete = () => resolve(counters);
+          tx.onerror = () => reject(tx.error || new Error('Error guardando contadores.'));
+        });
+      },
+
+      async nextNumber(type) {
+        const valid = {
+          presupuesto: 'PRE',
+          albaran: 'ALB',
+          factura: 'FAC',
+          expediente: 'EXP'
+        };
+        const prefix = valid[type];
+        if (!prefix) throw new Error(`Tipo de numeración no válido: ${type}`);
+
+        const year = new Date().getFullYear();
+        const counters = await DB.getCounters();
+        const nextSeq = (Number(counters[type]) || 0) + 1;
+        counters[type] = nextSeq;
+        await DB.saveCounters(counters);
+
+        return `${prefix}-${year}-${String(nextSeq).padStart(4, '0')}`;
+      }
+    };
+
+    // =========================================================================
+    // 4. ESTADO Y CONTROLADOR DE APLICACIÓN
+    // =========================================================================
+    const state = {
+      expedientes: [],
+      activeId: null,
+      draft: null,
+      search: '',
+      faseFilter: 'todas'
+    };
+
+    function createEmptyExpediente(codigo) {
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : `exp_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+        codigo,
+        propietaria: '',
+        telefono: '',
+        direccion: '',
+        fase: 'medicion_diseno',
+        notas: '',
+        partidas: [
+          { id: `pt_${Date.now()}`, concepto: 'Cascos y frentes cocina (según diseño)', cantidad: 1, precioUnitarioEuros: '0.00' }
+        ],
+        montajeAlzadaEuros: '450.00',
+        ivaPct: 21,
+        irpfPct: 0,
+        documentos: {
+          presupuesto: null,
+          albaran: null,
+          factura: null
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function setDbStatus(text, ok = true) {
+      const el = document.getElementById('db-status');
+      el.textContent = text;
+      el.className = `text-xs ${ok ? 'text-emerald-400' : 'text-red-400'}`;
+    }
+
+    function renderListaExpedientes() {
+      const container = document.getElementById('lista-expedientes');
+      const badgeCount = document.getElementById('contador-expedientes');
+
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.expedientes.filter((exp) => {
+        const matchFase = state.faseFilter === 'todas' || exp.fase === state.faseFilter;
+        const haystack = `${exp.codigo || ''} ${exp.propietaria || ''} ${exp.direccion || ''}`.toLowerCase();
+        const matchQuery = !q || haystack.includes(q);
+        return matchFase && matchQuery;
+      });
+
+      badgeCount.textContent = String(filtered.length);
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-5 text-center text-xs text-slate-500">
+            No hay expedientes que coincidan con el filtro.
+          </div>`;
+        return;
+      }
+
+      const faseLabels = {
+        medicion_diseno: 'Medición y diseño',
+        pedido_fabrica: 'Pedido a fábrica',
+        montaje_remates: 'Montaje y remates',
+        terminada: 'Terminada / Cobrada'
+      };
+
+      for (const exp of filtered) {
+        const isSelected = exp.id === state.activeId;
+        const totals = Money.calcTotals(exp);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `w-full text-left p-3.5 rounded-xl border transition ${
+          isSelected
+            ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-500'
+            : 'bg-white border-slate-200 hover:border-slate-300'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-500 tnum">${escapeHtml(exp.codigo || '')}</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${faseLabels[exp.fase] || exp.fase}</span>
+          </div>
+          <p class="font-bold text-sm text-slate-900 mt-1 truncate">${escapeHtml(exp.propietaria || 'Sin propietaria asignada')}</p>
+          <p class="text-xs text-slate-500 truncate">${escapeHtml(exp.direccion || 'Sin dirección indicada')}</p>
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 text-xs tnum">
+            <span class="text-slate-500">${(exp.partidas || []).length} partidas</span>
+            <span class="font-bold text-slate-900">${Money.formatEUR(totals.totalCents)}</span>
+          </div>
+        `;
+
+        card.addEventListener('click', () => selectExpediente(exp.id));
+        container.appendChild(card);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderPartidasTable() {
+      const tbody = document.getElementById('tabla-partidas');
+      tbody.innerHTML = '';
+
+      const partidas = state.draft.partidas || [];
+      partidas.forEach((p, idx) => {
+        const qty = Number(p.cantidad);
+        const safeQty = Number.isFinite(qty) && qty >= 0 ? qty : 0;
+        const unitCents = Money.toCents(p.precioUnitarioEuros ?? 0);
+        const subtotalCents = Math.round(safeQty * unitCents);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 pr-2">
+            <input type="text" value="${escapeHtml(p.concepto)}" placeholder="Descripción de la partida"
+                   class="w-full px-2.5 py-1.5 text-sm rounded border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none partida-concepto" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="number" step="0.01" min="0" value="${safeQty}"
+                   class="w-full px-2 py-1.5 text-sm rounded border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none tnum partida-cantidad" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="number" step="0.01" min="0" value="${escapeHtml(p.precioUnitarioEuros ?? '0.00')}"
+                   class="w-full px-2 py-1.5 text-sm rounded border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:outline-none tnum partida-precio" />
+          </td>
+          <td class="py-2 px-2 text-right font-semibold tnum text-slate-800">
+            ${Money.formatEUR(subtotalCents)}
+          </td>
+          <td class="py-2 pl-2 text-right no-print">
+            <button type="button" title="Quitar partida" class="text-red-600 hover:text-red-800 font-bold px-1.5 partida-remove">✕</button>
+          </td>
+        `;
+
+        tr.querySelector('.partida-concepto').addEventListener('input', (e) => {
+          state.draft.partidas[idx].concepto = e.target.value;
+        });
+
+        tr.querySelector('.partida-cantidad').addEventListener('input', (e) => {
+          state.draft.partidas[idx].cantidad = e.target.value;
+          renderPartidasTable();
+          renderResumen();
+        });
+
+        tr.querySelector('.partida-precio').addEventListener('input', (e) => {
+          state.draft.partidas[idx].precioUnitarioEuros = e.target.value;
+          renderPartidasTable();
+          renderResumen();
+        });
+
+        tr.querySelector('.partida-remove').addEventListener('click', () => {
+          state.draft.partidas.splice(idx, 1);
+          renderPartidasTable();
+          renderResumen();
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderResumen() {
+      const totals = Money.calcTotals(state.draft);
+      document.getElementById('resumen-partidas').textContent = Money.formatEUR(totals.partidasCents);
+      document.getElementById('resumen-montaje').textContent = Money.formatEUR(totals.montajeCents);
+      document.getElementById('resumen-base').textContent = Money.formatEUR(totals.baseCents);
+      document.getElementById('resumen-iva').textContent = Money.formatEUR(totals.ivaCents);
+
+      const filaIrpf = document.getElementById('fila-irpf');
+      if (totals.irpfCents > 0) {
+        filaIrpf.classList.remove('hidden');
+        document.getElementById('resumen-irpf').textContent = Money.formatEUR(-totals.irpfCents);
+      } else {
+        filaIrpf.classList.add('hidden');
+      }
+
+      document.getElementById('resumen-total').textContent = Money.formatEUR(totals.totalCents);
+    }
+
+    function renderEditor() {
+      const emptyBox = document.getElementById('editor-vacio');
+      const form = document.getElementById('form-expediente');
+
+      if (!state.draft) {
+        emptyBox.classList.remove('hidden');
+        form.classList.add('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      form.classList.remove('hidden');
+
+      document.getElementById('exp-codigo-badge').textContent = state.draft.codigo || 'EXP';
+      document.getElementById('exp-titulo-header').textContent = state.draft.propietaria
+        ? `Cocina · ${state.draft.propietaria}`
+        : 'Nuevo expediente de cocina';
+
+      document.getElementById('campo-propietaria').value = state.draft.propietaria || '';
+      document.getElementById('campo-telefono').value = state.draft.telefono || '';
+      document.getElementById('campo-direccion').value = state.draft.direccion || '';
+      document.getElementById('campo-fase').value = state.draft.fase || 'medicion_diseno';
+      document.getElementById('campo-notas').value = state.draft.notas || '';
+      document.getElementById('campo-montaje-alzada').value = Money.fromCents(Money.toCents(state.draft.montajeAlzadaEuros ?? 0));
+      document.getElementById('campo-iva').value = String(state.draft.ivaPct ?? 21);
+      document.getElementById('campo-irpf').value = String(state.draft.irpfPct ?? 0);
+
+      const docs = state.draft.documentos || {};
+      document.getElementById('doc-num-presupuesto').textContent = docs.presupuesto || 'Sin asignar';
+      document.getElementById('doc-num-albaran').textContent = docs.albaran || 'Sin asignar';
+      document.getElementById('doc-num-factura').textContent = docs.factura || 'Sin asignar';
+
+      document.getElementById('btn-asignar-presupuesto').disabled = Boolean(docs.presupuesto);
+      document.getElementById('btn-asignar-albaran').disabled = Boolean(docs.albaran);
+      document.getElementById('btn-asignar-factura').disabled = Boolean(docs.factura);
+
+      renderPartidasTable();
+      renderResumen();
+    }
+
+    function selectExpediente(id) {
+      const found = state.expedientes.find((e) => e.id === id);
+      if (!found) return;
+      state.activeId = found.id;
+      state.draft = structuredClone ? structuredClone(found) : JSON.parse(JSON.stringify(found));
+      renderListaExpedientes();
+      renderEditor();
+    }
+
+    async function handleCreateExpediente() {
+      try {
+        const codigo = await DB.nextNumber('expediente');
+        const nuevo = createEmptyExpediente(codigo);
+        const saved = await DB.saveExpediente(nuevo);
+        state.expedientes.unshift(saved);
+        state.activeId = saved.id;
+        state.draft = JSON.parse(JSON.stringify(saved));
+        renderListaExpedientes();
+        renderEditor();
+        UI.toast(`Expediente ${saved.codigo} creado.`, 'success');
+      } catch (err) {
+        UI.toast(err.message || 'No se pudo crear el expediente.', 'error');
+      }
+    }
+
+    async function handleSaveExpediente(e) {
+      e.preventDefault();
+      if (!state.draft) return;
+
+      const propietaria = document.getElementById('campo-propietaria').value.trim();
+      if (!propietaria) {
+        UI.toast('Indica el nombre de la propietaria o cliente antes de guardar.', 'error');
+        document.getElementById('campo-propietaria').focus();
+        return;
+      }
+
+      state.draft.propietaria = propietaria;
+      state.draft.telefono = document.getElementById('campo-telefono').value.trim();
+      state.draft.direccion = document.getElementById('campo-direccion').value.trim();
+      state.draft.fase = document.getElementById('campo-fase').value;
+      state.draft.notas = document.getElementById('campo-notas').value.trim();
+      state.draft.montajeAlzadaEuros = Money.fromCents(Money.toCents(document.getElementById('campo-montaje-alzada').value));
+      state.draft.ivaPct = Number(document.getElementById('campo-iva').value);
+      state.draft.irpfPct = Number(document.getElementById('campo-irpf').value);
+
+      try {
+        const saved = await DB.saveExpediente(state.draft);
+        const idx = state.expedientes.findIndex((x) => x.id === saved.id);
+        if (idx >= 0) {
+          state.expedientes[idx] = saved;
+        } else {
+          state.expedientes.unshift(saved);
+        }
+        state.expedientes.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+        state.activeId = saved.id;
+        state.draft = JSON.parse(JSON.stringify(saved));
+        renderListaExpedientes();
+        renderEditor();
+        UI.toast(`Expediente ${saved.codigo} guardado en IndexedDB.`, 'success');
+      } catch (err) {
+        UI.toast(err.message || 'Error al guardar el expediente.', 'error');
+      }
+    }
+
+    async function handleDeleteExpediente() {
+      if (!state.draft) return;
+      const ok = await UI.confirm({
+        title: 'Eliminar expediente',
+        message: `¿Seguro que quieres eliminar el expediente ${state.draft.codigo} (${state.draft.propietaria || 'sin nombre'})? Esta acción no se puede deshacer.`,
+        confirmText: 'Sí, eliminar'
+      });
+      if (!ok) return;
+
+      try {
+        await DB.deleteExpediente(state.draft.id);
+        state.expedientes = state.expedientes.filter((x) => x.id !== state.draft.id);
+        state.activeId = state.expedientes[0]?.id || null;
+        state.draft = state.expedientes[0] ? JSON.parse(JSON.stringify(state.expedientes[0])) : null;
+        renderListaExpedientes();
+        renderEditor();
+        UI.toast('Expediente eliminado.', 'success');
+      } catch (err) {
+        UI.toast(err.message || 'No se pudo eliminar el expediente.', 'error');
+      }
+    }
+
+    async function handleAssignDocNumber(docType, label) {
+      if (!state.draft) return;
+      if (state.draft.documentos?.[docType]) {
+        UI.toast(`Este expediente ya tiene asignado el número de ${label}.`, 'info');
+        return;
+      }
+
+      const ok = await UI.confirm({
+        title: `Asignar número de ${label}`,
+        message: `Se generará el siguiente número correlativo de ${label} para este expediente. ¿Continuar?`,
+        confirmText: 'Asignar número'
+      });
+      if (!ok) return;
+
+      try {
+        const num = await DB.nextNumber(docType);
+        state.draft.documentos = { ...(state.draft.documentos || {}), [docType]: num };
+        const saved = await DB.saveExpediente(state.draft);
+        const idx = state.expedientes.findIndex((x) => x.id === saved.id);
+        if (idx >= 0) state.expedientes[idx] = saved;
+        state.draft = JSON.parse(JSON.stringify(saved));
+        renderEditor();
+        renderListaExpedientes();
+        UI.toast(`${label} asignado: ${num}`, 'success');
+      } catch (err) {
+        UI.toast(err.message || `Error asignando número de ${label}.`, 'error');
+      }
+    }
+
+    async function handleExportJson() {
+      try {
+        const counters = await DB.getCounters();
+        const payload = {
+          app: 'CocinasLocal',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          counters,
+          expedientes: state.expedientes
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cocinas-local-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        UI.toast('Copia JSON exportada.', 'success');
+      } catch (err) {
+        UI.toast(err.message || 'Error al exportar JSON.', 'error');
+      }
+    }
+
+    async function handleImportJson(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data.expedientes)) {
+          throw new Error('El archivo no contiene un listado válido de expedientes.');
+        }
+
+        const ok = await UI.confirm({
+          title: 'Importar copia JSON',
+          message: `Se importarán/actualizarán ${data.expedientes.length} expedientes en la base local. ¿Continuar?`,
+          confirmText: 'Importar'
+        });
+        if (!ok) return;
+
+        for (const exp of data.expedientes) {
+          if (exp && exp.id) {
+            await DB.saveExpediente(exp);
+          }
+        }
+        if (data.counters && typeof data.counters === 'object') {
+          const currentCounters = await DB.getCounters();
+          await DB.saveCounters({
+            presupuesto: Math.max(Number(currentCounters.presupuesto) || 0, Number(data.counters.presupuesto) || 0),
+            albaran: Math.max(Number(currentCounters.albaran) || 0, Number(data.counters.albaran) || 0),
+            factura: Math.max(Number(currentCounters.factura) || 0, Number(data.counters.factura) || 0),
+            expediente: Math.max(Number(currentCounters.expediente) || 0, Number(data.counters.expediente) || 0)
+          });
+        }
+
+        await bootstrapData();
+        UI.toast('Importación completada con éxito.', 'success');
+      } catch (err) {
+        UI.toast(err.message || 'Error al importar el archivo JSON.', 'error');
+      }
+    }
+
+    async function bootstrapData() {
+      const items = await DB.getAllExpedientes();
+      items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      state.expedientes = items;
+
+      if (items.length > 0) {
+        const target = items.find((i) => i.id === state.activeId) || items[0];
+        state.activeId = target.id;
+        state.draft = JSON.parse(JSON.stringify(target));
+      } else {
+        state.activeId = null;
+        state.draft = null;
+      }
+
+      renderListaExpedientes();
+      renderEditor();
+    }
+
+    // Listeners
+    document.getElementById('btn-new-expediente').addEventListener('click', handleCreateExpediente);
+    document.getElementById('btn-empty-new').addEventListener('click', handleCreateExpediente);
+    document.getElementById('form-expediente').addEventListener('submit', handleSaveExpediente);
+    document.getElementById('btn-delete-expediente').addEventListener('click', handleDeleteExpediente);
+    document.getElementById('btn-export-json').addEventListener('click', handleExportJson);
+    document.getElementById('input-import-json').addEventListener('change', handleImportJson);
+
+    document.getElementById('buscar-expediente').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderListaExpedientes();
+    });
+
+    document.getElementById('filtro-fase').addEventListener('change', (e) => {
+      state.faseFilter = e.target.value;
+      renderListaExpedientes();
+    });
+
+    document.getElementById('btn-add-partida').addEventListener('click', () => {
+      if (!state.draft) return;
+      state.draft.partidas = state.draft.partidas || [];
+      state.draft.partidas.push({
+        id: `pt_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+        concepto: '',
+        cantidad: 1,
+        precioUnitarioEuros: '0.00'
+      });
+      renderPartidasTable();
+      renderResumen();
+    });
+
+    document.getElementById('campo-montaje-alzada').addEventListener('input', (e) => {
+      if (!state.draft) return;
+      state.draft.montajeAlzadaEuros = e.target.value;
+      renderResumen();
+    });
+
+    document.getElementById('campo-iva').addEventListener('change', (e) => {
+      if (!state.draft) return;
+      state.draft.ivaPct = Number(e.target.value);
+      renderResumen();
+    });
+
+    document.getElementById('campo-irpf').addEventListener('change', (e) => {
+      if (!state.draft) return;
+      state.draft.irpfPct = Number(e.target.value);
+      renderResumen();
+    });
+
+    document.getElementById('btn-asignar-presupuesto').addEventListener('click', () => handleAssignDocNumber('presupuesto', 'presupuesto'));
+    document.getElementById('btn-asignar-albaran').addEventListener('click', () => handleAssignDocNumber('albaran', 'albarán'));
+    document.getElementById('btn-asignar-factura').addEventListener('click', () => handleAssignDocNumber('factura', 'factura'));
+
+    // Inicio
+    (async () => {
+      try {
+        await DB.open();
+        setDbStatus('IndexedDB operativa · Guardado transaccional activo', true);
+        await bootstrapData();
+      } catch (err) {
+        setDbStatus('Error de almacenamiento local', false);
+        UI.toast(err.message || 'No se pudo inicializar IndexedDB.', 'error');
+      }
+    })();
+  </script>
+</body>
+</html>
