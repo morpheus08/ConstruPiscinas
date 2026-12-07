@@ -1,0 +1,13 @@
+# Dependencias (aunque no las tengas, es estándar)
+node_modules/
+
+# Archivos de registro
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Carpeta de configuración local de Netlify (se crea al usar su CLI)
+.netlify/
+
+# Archivos de sistema (macOS)
+.DS_Store
