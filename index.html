@@ -2,43 +2,687 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" type="image/png" href="./assets/icono-app.png" />
   <title>ConstruPiscinas — Diseño 3D y Presupuestos Visuales</title>
 
-  <!-- Tailwind CSS local para garantizar funcionamiento 100% offline -->
-  <script src="js/libs/tailwind.js"></script>
-  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Estilos locales y Tailwind CSS local para funcionamiento 100% offline -->
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="./js/libs/tailwind.js"></script>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-100 text-slate-800 antialiased">
+<body class="bg-slate-100 text-slate-900 min-h-screen flex justify-center antialiased">
 
-  <!-- Cabecera cyan con el nombre de la aplicación -->
-  <header class="bg-cyan-600 text-white shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <span class="font-bold text-lg sm:text-xl tracking-tight">ConstruPiscinas</span>
-        <span class="hidden sm:inline-block text-xs font-medium bg-cyan-700/80 text-cyan-50 px-2.5 py-0.5 rounded-full">
-          Offline-First
-        </span>
-      </div>
-      <div id="app-status" class="text-xs text-cyan-100 font-medium">
-        Listo
-      </div>
-    </div>
-  </header>
+  <main id="app" class="w-full max-w-md md:max-w-4xl lg:max-w-6xl bg-slate-50 min-h-screen shadow-xl relative flex flex-col mx-auto">
 
-  <!-- Área principal con fondo gris -->
-  <main id="app-main" class="flex-1 bg-slate-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-      <!-- Contenedor base listo para futuros módulos -->
-      <div id="workspace" class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-        <p class="text-sm text-slate-500">Base inicial cargada correctamente.</p>
+   <!-- VISTA 1: LOGIN / REGISTRO / RECUPERACIÓN -->
+    <section id="view-login" class="hidden w-full flex-1 min-h-screen flex flex-col items-center justify-between p-6 bg-white relative">
+      <div class="w-full pt-8 flex flex-col items-center text-center">
+        <img src="./assets/icono-app.png" alt="Icono de ConstruPiscinas" class="w-[50px] h-[50px] object-contain">
+        <p class="text-sm text-slate-500 text-center mt-2">Diseño 3D y presupuestos visuales de piscinas</p>
+        <div id="login-brand-empresa" class="w-full min-h-[40px] px-2 flex items-center justify-center text-center mt-3"></div>
       </div>
-    </div>
+
+      <!-- PESTAÑAS LOGIN / REGISTRO / RECUPERACIÓN -->
+      <div class="w-full max-w-sm mx-auto my-4 space-y-4">
+        <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <button type="button" id="tab-btn-login" data-login-tab="login" class="flex-1 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-sm transition cursor-pointer">ACCEDER</button>
+          <button type="button" id="tab-btn-registro" data-login-tab="registro" class="flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600 transition cursor-pointer">REGISTRARSE</button>
+        </div>
+
+        <!-- FORMULARIO ACCESO -->
+        <div id="form-login-pane" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Usuario / Email</label>
+            <input id="login-user" type="text" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium focus:outline-none focus:border-slate-800">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">PIN / Contraseña</label>
+            <div class="flex items-stretch gap-2">
+              <input id="login-pass" type="password" class="min-w-0 flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium focus:outline-none focus:border-slate-800">
+              <button type="button" id="btn-toggle-pin" aria-label="Mostrar PIN" aria-controls="login-pass" aria-pressed="false" title="Mostrar PIN" class="px-3 rounded-xl border border-slate-300 bg-slate-50 text-xl leading-none text-slate-600 cursor-pointer">👁️</button>
+            </div>
+          </div>
+          <button type="button" id="btn-iniciar-sesion" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold text-sm tracking-wide shadow-md active:scale-[0.99] transition cursor-pointer">
+            ENTRAR A CONSTRUPISCINAS
+          </button>
+          <div class="text-center pt-1">
+            <button type="button" data-login-tab="recuperar" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer">¿Has olvidado tu contraseña?</button>
+          </div>
+        </div>
+
+        <!-- FORMULARIO REGISTRO -->
+        <div id="form-registro-pane" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nombre de Empresa / Autónomo</label>
+            <input id="reg-empresa" type="text" placeholder="Ej: Piscinas y Obras del Sur S.L." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">NIF / CIF</label>
+            <input id="reg-nif" type="text" placeholder="B12345678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Email de Acceso</label>
+            <input id="reg-email" type="email" placeholder="tu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Contraseña / PIN</label>
+            <input id="reg-pass" type="password" placeholder="Mínimo 4 dígitos" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <button type="button" id="btn-registrar-cuenta" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-bold text-sm shadow-md cursor-pointer">
+            CREAR CUENTA Y LICENCIA
+          </button>
+        </div>
+
+        <!-- FORMULARIO RECUPERACIÓN -->
+        <div id="form-recuperar-pane" class="hidden space-y-3">
+          <p class="text-xs text-slate-600">Introduce tu email y la clave de recuperación que se te mostró al registrarte.</p>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Email de la cuenta</label>
+            <input id="rec-email" type="email" placeholder="tu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Clave de recuperación</label>
+            <input id="rec-clave" type="text" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">PIN nuevo</label>
+            <input id="rec-pin" type="password" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <button type="button" id="btn-enviar-recuperacion" class="w-full py-3 rounded-xl bg-slate-800 text-white font-bold text-sm cursor-pointer">
+            RECUPERAR ACCESO
+          </button>
+          <div class="text-center pt-1">
+            <button type="button" data-login-tab="login" class="text-xs font-bold text-slate-500 underline cursor-pointer">Volver al acceso</button>
+          </div>
+        </div>
+
+        <!-- Mensaje de retroalimentación del login -->
+        <div id="login-mensaje" role="status" aria-live="polite" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-bold text-center"></div>
+      </div>
+
+      <div class="w-full text-center pb-2 space-y-2">
+        <div id="login-licencia-status" class="text-xs text-center text-slate-500 mt-4"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: DASHBOARD PRINCIPAL -->
+    <section id="view-dashboard" class="hidden flex-1 flex flex-col bg-slate-100">
+      <header class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shadow-sm sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+          <img src="./assets/icono-app.png" alt="Logo ConstruPiscinas" class="w-9 h-9 rounded-xl object-contain bg-slate-800 p-1 shrink-0">
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">ConstruPiscinas</h1>
+            <p id="dashboard-licencia-info" class="text-[11px] text-cyan-300/90 font-medium mt-0.5">Modo Local-First</p>
+          </div>
+        </div>
+
+        <button type="button" id="btn-dashboard-cerrar-sesion" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition cursor-pointer">
+          Cerrar Sesión
+        </button>
+      </header>
+
+      <div class="flex-1 py-8 px-4 sm:px-6 flex flex-col justify-center">
+        <div class="max-w-5xl w-full mx-auto space-y-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Panel de Control</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Selecciona un módulo para gestionar clientes, diseños de piscinas o ajustes.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Tarjeta 1: Clientes -->
+            <button type="button" id="card-ir-clientes" class="group bg-white hover:border-cyan-500 border border-slate-200/90 rounded-2xl p-6 text-left shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6 cursor-pointer">
+              <div class="flex items-start justify-between gap-3">
+                <div class="w-14 h-14 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center group-hover:bg-cyan-600 group-hover:text-white transition-colors">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </div>
+                <span id="dash-contador-clientes" class="px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-extrabold">0</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-cyan-700 transition-colors">Clientes</h3>
+                <p class="text-xs text-slate-500 mt-1">Ficha de clientes, datos de contacto y seguimiento.</p>
+              </div>
+            </button>
+
+            <!-- Tarjeta 2: Piscinas -->
+            <button type="button" id="card-ir-piscinas" class="group bg-white hover:border-cyan-500 border border-slate-200/90 rounded-2xl p-6 text-left shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6 cursor-pointer">
+              <div class="flex items-start justify-between gap-3">
+                <div class="w-14 h-14 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center group-hover:bg-sky-600 group-hover:text-white transition-colors">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 15.5c2.2 0 2.2-1.5 4.4-1.5s2.2 1.5 4.4 1.5 2.2-1.5 4.4-1.5 2.2 1.5 4.8 1.5" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 19.5c2.2 0 2.2-1.5 4.4-1.5s2.2 1.5 4.4 1.5 2.2-1.5 4.4-1.5 2.2 1.5 4.8 1.5" />
+                    <rect x="4" y="5" width="16" height="6" rx="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <span id="dash-contador-piscinas" class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-800 text-xs font-extrabold">0</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-cyan-700 transition-colors">Piscinas</h3>
+                <p class="text-xs text-slate-500 mt-1">Proyectos, geometrías, playas, escaleras y planos SVG.</p>
+              </div>
+            </button>
+
+            <!-- Tarjeta 3: Configuración -->
+            <button type="button" id="card-ir-config" class="group bg-white hover:border-cyan-500 border border-slate-200/90 rounded-2xl p-6 text-left shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6 cursor-pointer">
+              <div class="flex items-start justify-between gap-3">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Ajustes</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-cyan-700 transition-colors">Configuración</h3>
+                <p class="text-xs text-slate-500 mt-1">Datos de empresa, licencia PRO y copias de seguridad.</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: MIS PISCINAS -->
+    <section id="view-piscinas" class="hidden flex-1 flex flex-col p-5 sm:p-6 bg-slate-100">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <button type="button" id="btn-piscinas-volver-dashboard" class="px-3.5 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center font-bold text-sm text-slate-800 cursor-pointer">
+            ‹ Volver
+          </button>
+          <h2 class="text-xl font-extrabold text-slate-900">Mis Piscinas</h2>
+        </div>
+
+        <button type="button" id="btn-nueva-piscina" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+          + Nueva Piscina
+        </button>
+      </div>
+
+      <div id="lista-piscinas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-10"></div>
+    </section>
+
+    <!-- VISTA 4: EDITOR DE PISCINA (2 COLUMNAS + PESTAÑAS + PLANO SVG) -->
+    <section id="view-editor" class="hidden flex-1 flex flex-col bg-slate-100">
+      <header class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shadow-sm sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+          <button type="button" id="btn-editor-volver" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 transition cursor-pointer">
+            ‹ Volver
+          </button>
+          <div>
+            <h1 id="editor-piscina-titulo" class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Editor de Piscina</h1>
+            <p id="menu-licencia-info" class="text-[11px] text-cyan-300/90 font-medium mt-0.5">Modo Local-First</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-ir-clientes" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 border border-slate-700 transition cursor-pointer">
+            Clientes (<span id="menu-contador-clientes">0</span>)
+          </button>
+          <button type="button" id="btn-cerrar-sesion" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition cursor-pointer">
+            Cerrar Sesión
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 py-6 px-4 sm:px-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- COLUMNA IZQUIERDA (7 col): 4 pestañas -->
+          <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <nav aria-label="Secciones de configuración" class="grid grid-cols-4 bg-slate-50 border-b border-slate-200 p-1.5 gap-1.5">
+              <button type="button" data-tab-target="tab-cliente" class="tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-white/70 transition-all cursor-pointer">
+                Cliente
+              </button>
+              <button type="button" data-tab-target="tab-piscina" class="tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-cyan-700 shadow-xs ring-1 ring-slate-200/80 transition-all cursor-pointer">
+                Piscina
+              </button>
+              <button type="button" data-tab-target="tab-terminaciones" class="tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-white/70 transition-all cursor-pointer">
+                Terminaciones
+              </button>
+              <button type="button" data-tab-target="tab-notas" class="tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-white/70 transition-all cursor-pointer">
+                Notas
+              </button>
+            </nav>
+
+            <div class="p-5 sm:p-7">
+              <!-- PESTAÑA 1: CLIENTE -->
+              <div id="tab-cliente" class="tab-panel hidden space-y-5">
+                <div class="border-b border-slate-100 pb-3">
+                  <h2 class="text-lg font-bold text-slate-900">Datos del Cliente</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Información rápida del proyecto en curso.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="input-cliente-nombre" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Nombre o Razón Social
+                    </label>
+                    <input id="input-cliente-nombre" type="text" placeholder="Ej. Carlos Mendoza" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                  <div>
+                    <label for="input-cliente-telefono" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Teléfono de Contacto
+                    </label>
+                    <input id="input-cliente-telefono" type="tel" placeholder="Ej. 600 123 456" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 2: PISCINA -->
+              <div id="tab-piscina" class="tab-panel space-y-6">
+                <div class="border-b border-slate-100 pb-3">
+                  <h2 class="text-lg font-bold text-slate-900">Geometría y Dimensiones</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Actualiza el plano en planta al instante.</p>
+                </div>
+
+                <div>
+                  <label for="select-forma" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Forma de la Piscina
+                  </label>
+                  <select id="select-forma" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    <option value="rectangular">Rectangular</option>
+                    <option value="L">Forma en L</option>
+                    <option value="rinon">Forma Riñón</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="input-largo" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Largo (m)</label>
+                    <input id="input-largo" type="number" step="0.1" min="1" max="50" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                  <div>
+                    <label for="input-ancho" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Ancho (m)</label>
+                    <input id="input-ancho" type="number" step="0.1" min="1" max="50" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                  <div>
+                    <label for="input-profundidad-min" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Prof. Mínima (m)</label>
+                    <input id="input-profundidad-min" type="number" step="0.05" min="0.2" max="5" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                  <div>
+                    <label for="input-profundidad-max" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Prof. Máxima (m)</label>
+                    <input id="input-profundidad-max" type="number" step="0.05" min="0.2" max="5" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                </div>
+
+                <!-- Condicional Forma en L -->
+                <div id="grupo-forma-L" class="hidden rounded-2xl border border-cyan-200 bg-cyan-50/50 p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-800">Dimensiones del Ala en L</span>
+                    <span class="text-[11px] font-medium text-cyan-700">Extensión lateral</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="input-l-extra-largo" class="block text-xs font-bold text-slate-700 mb-1">Largo Extra (m)</label>
+                      <input id="input-l-extra-largo" type="number" step="0.1" min="0.5" max="25" class="w-full px-3.5 py-2.5 rounded-xl border border-cyan-200 bg-white text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    </div>
+                    <div>
+                      <label for="input-l-extra-ancho" class="block text-xs font-bold text-slate-700 mb-1">Ancho Extra (m)</label>
+                      <input id="input-l-extra-ancho" type="number" step="0.1" min="0.5" max="25" class="w-full px-3.5 py-2.5 rounded-xl border border-cyan-200 bg-white text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Toggles Playa y Escalera -->
+                <div class="pt-2 border-t border-slate-100 space-y-4">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Extras Constructivos</h3>
+
+                  <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                    <label for="toggle-playa" class="flex items-center justify-between cursor-pointer select-none">
+                      <div>
+                        <span class="block text-sm font-bold text-slate-800">Zona de Playa</span>
+                        <span class="block text-xs text-slate-500 mt-0.5">Plataforma somera de descanso</span>
+                      </div>
+                      <span class="relative inline-flex items-center shrink-0 ml-3">
+                        <input id="toggle-playa" type="checkbox" class="sr-only peer" />
+                        <span class="w-12 h-7 bg-slate-300 rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-cyan-500 peer-checked:to-blue-600 transition-colors"></span>
+                        <span class="w-5 h-5 bg-white rounded-full shadow-sm absolute left-1 top-1 peer-checked:translate-x-5 transition-transform"></span>
+                      </span>
+                    </label>
+
+                    <div id="grupo-playa" class="hidden pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="input-playa-largo" class="block text-xs font-bold text-slate-700 mb-1">Largo de Playa (m)</label>
+                        <input id="input-playa-largo" type="number" step="0.1" min="0.5" max="25" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                      </div>
+                      <div>
+                        <label for="input-playa-ancho" class="block text-xs font-bold text-slate-700 mb-1">Ancho de Playa (m)</label>
+                        <input id="input-playa-ancho" type="number" step="0.1" min="0.5" max="25" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                      </div>
+                    </div>
+                  </div>
+
+                  <label for="toggle-escalera" class="flex items-center justify-between p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 cursor-pointer transition select-none">
+                    <div>
+                      <span class="block text-sm font-bold text-slate-800">Escalera</span>
+                      <span class="block text-xs text-slate-500 mt-0.5">Peldaños interiores de acceso</span>
+                    </div>
+                    <span class="relative inline-flex items-center shrink-0 ml-3">
+                      <input id="toggle-escalera" type="checkbox" class="sr-only peer" />
+                      <span class="w-12 h-7 bg-slate-300 rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-cyan-500 peer-checked:to-blue-600 transition-colors"></span>
+                      <span class="w-5 h-5 bg-white rounded-full shadow-sm absolute left-1 top-1 peer-checked:translate-x-5 transition-transform"></span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 3: TERMINACIONES -->
+              <div id="tab-terminaciones" class="tab-panel hidden space-y-5">
+                <div class="border-b border-slate-100 pb-3">
+                  <h2 class="text-lg font-bold text-slate-900">Revestimiento y Acabados</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Selecciona el acabado principal del vaso.</p>
+                </div>
+                <div>
+                  <label for="select-terminaciones" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+                    Tipo de Revestimiento
+                  </label>
+                  <select id="select-terminaciones" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    <option value="gresite">Gresite Vítreo Tradicional</option>
+                    <option value="lamina-armada">Lámina Armada (PVC Reforzado)</option>
+                    <option value="microcemento">Microcemento Hidrófugo Continuo</option>
+                    <option value="porcelanico">Gres Porcelánico de Gran Formato</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 4: NOTAS -->
+              <div id="tab-notas" class="tab-panel hidden space-y-5">
+                <div class="border-b border-slate-100 pb-3">
+                  <h2 class="text-lg font-bold text-slate-900">Notas de Obra y Observaciones</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Accesos, excavación, iluminación o equipamiento.</p>
+                </div>
+                <div>
+                  <label for="textarea-notas" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+                    Anotaciones del Comercial
+                  </label>
+                  <textarea id="textarea-notas" rows="6" placeholder="Escribe aquí las notas del proyecto..." class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition resize-y"></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- COLUMNA DERECHA (5 col): Plano SVG -->
+          <aside class="lg:col-span-5 lg:sticky lg:top-22 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Plano en Planta</h2>
+                  <p class="text-xs text-slate-500">Vista esquemática en tiempo real</p>
+                </div>
+                <span id="etiqueta-forma-plano" class="text-[11px] font-bold uppercase tracking-wider bg-cyan-50 text-cyan-800 border border-cyan-200 px-2.5 py-1 rounded-lg">
+                  Rectangular
+                </span>
+              </div>
+
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-center">
+                <svg id="plano-piscina" viewBox="0 0 200 200" class="w-full h-auto max-h-[380px]" role="img" aria-label="Plano en planta de la piscina"></svg>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5">
+                  <span class="block text-[10px] font-bold uppercase text-slate-400">Superficie</span>
+                  <span id="metrica-superficie" class="text-sm font-extrabold text-slate-800">32,0 m²</span>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5">
+                  <span class="block text-[10px] font-bold uppercase text-slate-400">Volumen Est.</span>
+                  <span id="metrica-volumen" class="text-sm font-extrabold text-cyan-700">48,0 m³</span>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5">
+                  <span class="block text-[10px] font-bold uppercase text-slate-400">Prof. Media</span>
+                  <span id="metrica-profundidad" class="text-sm font-extrabold text-slate-800">1,50 m</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 5: CLIENTES -->
+    <section id="view-clientes" class="hidden flex-1 flex flex-col p-5">
+      <div class="flex items-center gap-3 mb-4">
+        <button type="button" id="btn-clientes-volver-dashboard" class="px-3.5 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center font-bold text-sm text-slate-800 cursor-pointer">
+          ‹ Volver
+        </button>
+        <h2 class="text-xl font-extrabold text-slate-900 flex-1">CLIENTES</h2>
+      </div>
+
+      <button type="button" id="btn-nuevo-cliente" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold text-sm mb-3 cursor-pointer">+ NUEVO CLIENTE</button>
+
+      <input id="buscar-cliente" type="text" placeholder="Buscar cliente..." class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm mb-4">
+
+      <div id="lista-clientes" class="space-y-3 pb-10"></div>
+    </section>
+
+    <!-- VISTA 6: FORMULARIO CLIENTE -->
+    <section id="view-cliente-form" class="hidden flex-1 flex flex-col p-5">
+      <div class="flex items-center gap-3 mb-4">
+        <button type="button" id="btn-cliente-form-volver" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-bold text-lg cursor-pointer">‹</button>
+        <h2 id="titulo-form-cliente" class="text-lg font-extrabold text-slate-900">NUEVO CLIENTE</h2>
+      </div>
+
+      <div class="space-y-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <input type="hidden" id="cli-id">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nombre / Razón Social *</label>
+          <textarea id="cli-nombre" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-y" placeholder="Nombre completo o razón social..."></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">NIF / CIF</label>
+          <input id="cli-nif" type="text" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm uppercase" placeholder="B12345678">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Dirección</label>
+          <textarea id="cli-direccion" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-y" placeholder="Calle, número, piso..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Código Postal (CP)</label>
+            <input id="cli-cp" type="text" maxlength="5" inputmode="numeric" pattern="[0-9]*" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-bold" placeholder="41800">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Población</label>
+            <input id="cli-poblacion" type="text" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm" placeholder="Sanlúcar la Mayor">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Teléfono Fijo</label>
+            <input id="cli-telefono" type="text" inputmode="numeric" pattern="[0-9]*" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm" placeholder="954123456">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Teléfono Móvil</label>
+            <input id="cli-movil" type="text" inputmode="numeric" pattern="[0-9]*" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm" placeholder="600123456">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Correo Electrónico (Email)</label>
+          <input id="cli-email" type="email" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm" placeholder="cliente@email.com">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Observaciones / Forma de pago / Notas</label>
+          <textarea id="cli-observaciones" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-y" placeholder="Ej: Forma de pago transferible a 30 días, enviar factura previa por email..."></textarea>
+        </div>
+      </div>
+
+      <div class="mt-4 space-y-2.5 pb-10">
+        <button type="button" id="btn-guardar-cliente" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold text-sm cursor-pointer">GUARDAR CLIENTE</button>
+        <button type="button" id="btn-cancelar-cliente" class="w-full py-3 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-sm cursor-pointer">CANCELAR</button>
+        <button type="button" id="btn-eliminar-cliente" class="hidden w-full py-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs mt-2 cursor-pointer">ELIMINAR CLIENTE</button>
+      </div>
+    </section>
+
+    <!-- VISTA 7: CONFIGURACIÓN / AJUSTES -->
+    <section id="view-config" class="hidden flex-1 flex flex-col bg-slate-100 pb-12">
+      <header class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shadow-sm sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+          <button type="button" id="btn-config-volver-dashboard" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 transition cursor-pointer">
+            ‹ Volver
+          </button>
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white">AJUSTES</h2>
+        </div>
+      </header>
+
+      <div class="flex-1 py-6 px-4 sm:px-6">
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <!-- Barra de 4 Pestañas -->
+          <nav aria-label="Secciones de ajustes" class="grid grid-cols-4 bg-slate-50 border-b border-slate-200 p-1.5 gap-1.5">
+            <button type="button" data-cfg-tab-target="cfg-tab-empresa" class="cfg-tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-cyan-700 shadow-xs ring-1 ring-slate-200/80 transition-all cursor-pointer">
+              Empresa
+            </button>
+            <button type="button" data-cfg-tab-target="cfg-tab-licencia" class="cfg-tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-white/70 transition-all cursor-pointer">
+              Licencia
+            </button>
+            <button type="button" data-cfg-tab-target="cfg-tab-copias" class="cfg-tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-white/70 transition-all cursor-pointer">
+              Copias de Seguridad
+            </button>
+            <button type="button" data-cfg-tab-target="cfg-tab-acerca" class="cfg-tab-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-white/70 transition-all cursor-pointer">
+              Acerca de
+            </button>
+          </nav>
+
+          <div class="p-5 sm:p-7">
+            <!-- PESTAÑA 1: EMPRESA -->
+            <div id="cfg-tab-empresa" class="cfg-tab-panel space-y-5">
+              <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-900">Datos Fiscales y Logotipo</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Se utilizarán en las cabeceras de tus presupuestos y planos.</p>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <label for="cfg-logo-file" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Logotipo de Empresa
+                  </label>
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div id="cfg-logo-preview" class="w-20 h-20 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 text-xs font-bold text-slate-400">
+                      Sin logo
+                    </div>
+                    <div class="flex-1 space-y-1.5">
+                      <input type="file" id="cfg-logo-file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer">
+                      <p class="text-[11px] text-slate-400">Formatos PNG, JPG o SVG. Se guarda localmente en el dispositivo.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="cfg-empresa-nombre" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nombre / Razón Social</label>
+                    <input id="cfg-empresa-nombre" type="text" placeholder="Ej. Piscinas del Sur S.L." class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                  <div>
+                    <label for="cfg-empresa-nif" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">NIF / CIF</label>
+                    <input id="cfg-empresa-nif" type="text" placeholder="B12345678" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                </div>
+
+                <div>
+                  <label for="cfg-empresa-direccion" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Dirección Fiscal</label>
+                  <input id="cfg-empresa-direccion" type="text" placeholder="Calle, número, código postal y localidad" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="cfg-empresa-iban" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">IBAN Bancario</label>
+                    <input id="cfg-empresa-iban" type="text" placeholder="ES00 0000 0000 00 0000000000" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                  <div>
+                    <label for="cfg-empresa-email" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email de Contacto</label>
+                    <input id="cfg-empresa-email" type="email" placeholder="info@tuempresa.es" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  </div>
+                </div>
+
+                <div class="pt-2">
+                  <button type="button" id="btn-guardar-config-empresa" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                    GUARDAR DATOS DE EMPRESA
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PESTAÑA 2: LICENCIA -->
+            <div id="cfg-tab-licencia" class="cfg-tab-panel hidden space-y-5">
+              <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-900">Estado de Licencia PRO</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Gestiona tu suscripción profesional de ConstruPiscinas.</p>
+              </div>
+
+              <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-1">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-amber-800">Estado Actual</span>
+                <p id="cfg-licencia-status" class="text-sm font-extrabold text-slate-900">Verificando licencia...</p>
+              </div>
+
+              <div class="space-y-2">
+                <label for="cfg-licencia-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Código de Activación PRO
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="cfg-licencia-input" type="text" placeholder="CP-PRO-2026-XXXX" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-sm font-bold uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                  <button type="button" id="btn-activar-licencia" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-sm shadow-sm transition cursor-pointer">
+                    Activar
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100">
+                <a href="https://wa.me/34695709918?text=Hola%2C%20quiero%20activar%20mi%20licencia%20PRO%20de%20ConstruPiscinas." target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-sm transition">
+                  <span>💬</span> Contactar por WhatsApp
+                </a>
+              </div>
+            </div>
+
+            <!-- PESTAÑA 3: COPIAS DE SEGURIDAD -->
+            <div id="cfg-tab-copias" class="cfg-tab-panel hidden space-y-5">
+              <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-900">Copias de Seguridad (Local-First)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Exporta o restaura todos tus clientes, piscinas y ajustes en un archivo JSON.</p>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Descarga una copia completa de tu base de datos local para guardarla en tu ordenador, correo o nube personal.
+                </p>
+                <button type="button" id="btn-descargar-backup" class="w-full py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                  📥 Descargar Copia de Seguridad (.json)
+                </button>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+                <label for="cfg-restaurar-file" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Restaurar Copia desde Archivo (.json)
+                </label>
+                <input type="file" id="cfg-restaurar-file" accept=".json,application/json" class="w-full text-xs text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-cyan-700 file:text-white hover:file:bg-cyan-800 cursor-pointer">
+                <p class="text-[11px] text-slate-400">Al seleccionar un archivo válido se restaurarán los datos guardados.</p>
+              </div>
+            </div>
+
+            <!-- PESTAÑA 4: ACERCA DE -->
+            <div id="cfg-tab-acerca" class="cfg-tab-panel hidden space-y-4">
+              <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-900">Acerca de la Aplicación</h3>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center space-y-2">
+                <img src="./assets/icono-app.png" alt="ConstruPiscinas" class="w-12 h-12 mx-auto object-contain">
+                <p class="text-base font-extrabold text-slate-900">ConstruPiscinas v1.0.0</p>
+                <p class="text-xs font-semibold text-cyan-700">by ConstruFactu</p>
+                <p class="text-xs text-slate-500 pt-2">Arquitectura 100% Local-First para diseño de piscinas y presupuestos visuales sin conexión.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- Capa de persistencia local -->
-  <script src="js/core/store.js"></script>
+  <script src="./js/core/store.js"></script>
   <script src="./js/core/state.js"></script>
+  <script src="./js/core/auth.js"></script>
+  <script src="./js/core/licensing.js"></script>
+  <script src="./js/app.js"></script>
 
 </body>
 </html>
